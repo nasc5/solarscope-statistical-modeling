@@ -1,5 +1,7 @@
 from __future__ import annotations
+
 import numpy as np
+
 
 def population_stability_index(reference, current, bins=10, epsilon=1e-6):
     ref=np.asarray(reference,dtype=float); cur=np.asarray(current,dtype=float)
