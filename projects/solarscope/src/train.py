@@ -45,10 +45,18 @@ def run(input_path):
     baseline=np.maximum(0,test.lag_3_mean*12)
     metrics={'train_rows':len(train),'test_rows':len(test),'temporal_cutoff':str(pd.Timestamp(cutoff).date()),'mae':float(mean_absolute_error(test.target_next_12m,pred)),'rmse':float(mean_squared_error(test.target_next_12m,pred)**.5),'r2':float(r2_score(test.target_next_12m,pred)),'baseline_mae':float(mean_absolute_error(test.target_next_12m,baseline)),'model':'Ridge(alpha=10.0)','note':'Métricas dependem da base carregada. Não promover o modelo se ele não superar o baseline em dados reais.'}
     joblib.dump(model,ART/'candidate_ridge_model.joblib')
-    champion='baseline_lag3_mean' if metrics['baseline_mae'] <= metrics['mae'] else 'ridge'
-    metrics['champion']=champion; metrics['promotion_status']='not_promoted' if champion.startswith('baseline') else 'candidate_promoted'
-    if champion == 'ridge': joblib.dump(model,ART/'municipal_growth_model.joblib')
-    elif (ART/'municipal_growth_model.joblib').exists(): (ART/'municipal_growth_model.joblib').unlink()
+    # A single holdout is diagnostic only. Never promote, overwrite or delete
+    # a champion artifact here; promotion requires the separate expanding-window
+    # governance protocol and an explicit human decision.
+    metrics['holdout_comparison'] = (
+        'ridge_below_baseline_mae' if metrics['mae'] < metrics['baseline_mae']
+        else 'baseline_equal_or_below_ridge_mae'
+    )
+    metrics['promotion_status'] = 'not_promoted'
+    metrics['promotion_note'] = (
+        'Single temporal holdout is exploratory. Run temporal_backtest and '
+        'review all folds before any separately approved promotion.'
+    )
     result=test[['state','municipality','month','target_next_12m']].copy(); result['prediction']=pred; result['baseline']=baseline
     result.to_csv(ART/'backtest_predictions.csv',index=False)
     latest=panel.sort_values('month').groupby(['state','municipality']).tail(1).copy()
