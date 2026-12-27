@@ -1,6 +1,7 @@
 from __future__ import annotations
 import argparse, json
 from pathlib import Path
+import numpy as np
 import pandas as pd, joblib
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder,StandardScaler
