@@ -10,7 +10,10 @@ from sklearn.ensemble import IsolationForest
 from sklearn.cluster import KMeans
 from sklearn.metrics import mean_absolute_error,mean_squared_error,r2_score,average_precision_score
 from sklearn.linear_model import LogisticRegression, Ridge
-from .features import build_monthly_panel,make_supervised
+try:
+    from .features import build_monthly_panel,make_supervised
+except ImportError:
+    from features import build_monthly_panel,make_supervised
 ROOT=Path(__file__).resolve().parents[1]; ART=ROOT/'artifacts'; ART.mkdir(exist_ok=True)
 FEATURES=['state','municipality','month_num','elapsed_months','cumulative_connections','stock_projects','capacity_stock_kw','growth_3m','lag_1','lag_3_mean','lag_6_mean','capacity_rolling_6']
 def load(path):
