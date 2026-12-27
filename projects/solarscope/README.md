@@ -14,10 +14,9 @@ Projeto aplicado para estimar o volume de novas conexões municipais em horizont
 ```bash
 pip install -r requirements.txt
 pytest -q
-python projects/solarscope/src/train.py --input caminho/para/gd_projects.csv
+python -m projects.solarscope.src.train --input caminho/para/gd_projects.csv
 ```
-
-A entrada deve conter `reference_month`, `municipality`, `state`, `capacity_kw` e `project_id`. A base oficial da ANEEL pode ser preparada pelo projeto GridFlow.
+A entrada deve conter `reference_month`, `municipality`, `state`, `capacity_kw` e `project_id`. Pode ser preparada pelo GridFlow e copiada para o ambiente deste repositório.
 
 ## Limitações metodológicas
 `AnmPeriodoReferencia` identifica o mês do snapshot, não a data original de conexão. O painel estima adições ao estoque entre snapshots. Não há dados de consumo, faturamento, churn ou LTV. A previsão é municipal e depende da continuidade e completude das publicações.
