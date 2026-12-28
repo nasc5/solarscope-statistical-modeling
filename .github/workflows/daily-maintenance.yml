@@ -1,0 +1,88 @@
+name: Daily maintenance audit
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - "feat/**"
+    paths:
+      - ".github/workflows/daily-maintenance.yml"
+      - "**/*.py"
+      - "pyproject.toml"
+      - "requirements*.txt"
+  pull_request:
+    paths:
+      - "**/*.py"
+      - "pyproject.toml"
+      - "requirements*.txt"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: daily-maintenance-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install project dependencies and Ruff
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff
+
+      - name: Run static checks
+        id: lint
+        continue-on-error: true
+        run: ruff check .
+
+      - name: Apply only Ruff-supported safe fixes
+        id: autofix
+        if: steps.lint.outcome == 'failure' && github.event_name != 'pull_request'
+        run: |
+          ruff check . --fix
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate candidate fixes
+        if: steps.autofix.outputs.changed == 'true'
+        run: |
+          ruff check .
+          pytest -q
+
+      - name: Open a pull request with validated safe fixes
+        if: steps.autofix.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          branch="maintenance/ruff-safe-fixes-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -u
+          git commit -m "Apply validated Ruff safe fixes"
+          git push origin "$branch"
+          gh pr create             --title "Automated maintenance: validated Ruff fixes"             --body "This PR contains only Ruff-supported safe fixes. The workflow reran Ruff and the project test suite before opening this PR. Human review is required; no automatic merge is performed."             --base "${GITHUB_BASE_REF:-main}"             --head "$branch" || true
+
+      - name: Final lint gate
+        if: steps.autofix.outputs.changed != 'true'
+        run: ruff check .
