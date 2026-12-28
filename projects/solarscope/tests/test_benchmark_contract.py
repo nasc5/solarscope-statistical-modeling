@@ -1,8 +1,6 @@
 import copy
 import json
 from pathlib import Path
-import json
-from pathlib import Path
 
 import pytest
 
@@ -124,37 +122,3 @@ def test_python_validator_requires_rfc3339_timestamp():
     record["created_at"] = "2026-12-28 12:00:00+00:00"
     errors = validate_benchmark_record(record)
     assert any("RFC-3339" in error for error in errors)
-
-
-def test_python_validator_and_json_schema_share_strict_contract():
-    schema_path = Path(__file__).parents[1] / "schemas" / "benchmark_record.schema.json"
-    schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    assert schema["$id"] == "urn:energy-statistical-benchmark:benchmark-record:1.0"
-    assert set(schema["required"]) == {
-        "schema_version", "project", "benchmark_id", "created_at", "dataset",
-        "protocol", "metrics", "metric_metadata", "limitations",
-    }
-    assert schema["additionalProperties"] is False
-    assert schema["properties"]["dataset"]["additionalProperties"] is False
-    assert schema["properties"]["protocol"]["additionalProperties"] is False
-
-
-def test_python_validator_rejects_unknown_fields_at_every_level():
-    record = _record()
-    record["unexpected"] = "not portable"
-    assert any("unexpected field" in error for error in validate_benchmark_record(record))
-    record = _record()
-    record["dataset"]["unexpected"] = "not portable"
-    assert any("unexpected dataset field" in error for error in validate_benchmark_record(record))
-    record = _record()
-    record["protocol"]["unexpected"] = "not portable"
-    assert any("unexpected protocol field" in error for error in validate_benchmark_record(record))
-    record = _record()
-    record["metric_metadata"]["mae"]["unexpected"] = "not portable"
-    assert any("unexpected metadata field" in error for error in validate_benchmark_record(record))
-
-
-def test_python_validator_requires_rfc3339_timestamp():
-    record = _record()
-    record["created_at"] = "2026-12-28 12:00:00+00:00"
-    assert any("RFC-3339" in error for error in validate_benchmark_record(record))
