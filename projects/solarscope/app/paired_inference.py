@@ -5,7 +5,7 @@ import itertools
 import math
 import random
 from collections import defaultdict
-from typing import Sequence
+from collections.abc import Sequence
 
 
 def _validate_values(values: Sequence[float], name: str) -> list[float]:
