@@ -77,18 +77,26 @@ def paired_effect_size(
         raise ValueError("direction must be 'minimize' or 'maximize'")
     differences = []
     for index, (ref, cand) in enumerate(zip(reference, candidate, strict=True)):
-        if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in (ref, cand)):
+        if any(
+            isinstance(value, bool) or not isinstance(value, (int, float))
+            for value in (ref, cand)
+        ):
             raise TypeError(f"paired values at index {index} must be numeric")
         if not math.isfinite(float(ref)) or not math.isfinite(float(cand)):
             raise ValueError(f"paired values at index {index} must be finite")
-        differences.append(float(ref - cand) if direction == "minimize" else float(cand - ref))
+        difference = ref - cand if direction == "minimize" else cand - ref
+        differences.append(float(difference))
 
     count = len(differences)
     mean_difference = sum(differences) / count
-    variance = sum((value - mean_difference) ** 2 for value in differences) / (count - 1)
+    variance = sum(
+        (value - mean_difference) ** 2 for value in differences
+    ) / (count - 1)
     standard_deviation = math.sqrt(variance)
     if standard_deviation == 0:
-        effect = None if mean_difference == 0 else math.copysign(math.inf, mean_difference)
+        effect = (
+            None if mean_difference == 0 else math.copysign(math.inf, mean_difference)
+        )
         hedges = effect
         status = "zero_variance_differences"
     else:
@@ -135,7 +143,9 @@ def bootstrap_rank_stability(
         raise ValueError("n_bootstrap must be at least 1000")
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise TypeError("seed must be an integer")
-    if isinstance(confidence_level, bool) or not isinstance(confidence_level, (int, float)):
+    if isinstance(confidence_level, bool) or not isinstance(
+        confidence_level, (int, float)
+    ):
         raise TypeError("confidence_level must be numeric")
     if not 0 < confidence_level < 1:
         raise ValueError("confidence_level must be between zero and one")
@@ -145,8 +155,14 @@ def bootstrap_rank_stability(
     for name, values in scores.items():
         if not isinstance(name, str) or not name.strip():
             raise ValueError("candidate names must be non-empty strings")
-        if isinstance(values, (str, bytes)) or not isinstance(values, Sequence) or not values:
-            raise ValueError(f"scores for {name!r} must be a non-empty numeric sequence")
+        if (
+            isinstance(values, (str, bytes))
+            or not isinstance(values, Sequence)
+            or not values
+        ):
+            raise ValueError(
+                f"scores for {name!r} must be a non-empty numeric sequence"
+            )
         converted = []
         for index, value in enumerate(values):
             if isinstance(value, bool) or not isinstance(value, (int, float)):
