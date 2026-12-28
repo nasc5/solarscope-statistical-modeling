@@ -56,3 +56,8 @@ temporais podem violar exchangeability; intervalos conformais devem ser avaliado
 por cobertura empírica cronológica. Leia docs/ADVANCED_STATISTICAL_PROTOCOL.md antes
 de interpretar os resultados. Nenhum desempenho empírico é alegado sem execução em
 dados reais.
+
+
+## Comparação avançada de modelos e diagnóstico de resíduos
+
+O módulo `projects/solarscope/src/model_comparison.py` compara estimadores em janelas temporais expansivas idênticas. Inclui candidatos Random Forest, Extra Trees e HistGradientBoosting, além de diagnóstico de resíduos por ACF e Ljung-Box. Os candidatos precisam receber pipelines de pré-processamento ajustados dentro de cada fold. O módulo não faz tuning automático nem promoção de modelos. Consulte `docs/MODEL_COMPARISON_PROTOCOL.md`.
