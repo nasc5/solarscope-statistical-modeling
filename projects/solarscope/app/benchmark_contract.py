@@ -1,4 +1,6 @@
 """Shared benchmark record contract and like-for-like comparison utilities."""
+from __future__ import annotations
+
 import datetime
 import math
 import re
