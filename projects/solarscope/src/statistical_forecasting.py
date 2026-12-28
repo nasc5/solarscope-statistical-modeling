@@ -109,21 +109,27 @@ def compare_univariate_forecasters(
         actual = values[cutoff:cutoff + horizon]
         dates = data.index[cutoff:cutoff + horizon]
         candidates: dict[str, Callable[[], np.ndarray]] = {
-            "naive": lambda: _forecast_naive(train, horizon),
-            "ets_additive_damped": lambda: _forecast_ets(train, horizon),
-            "arima_111": lambda: _forecast_arima(train, horizon),
+            "naive": lambda train=train: _forecast_naive(train, horizon),
+            "ets_additive_damped": lambda train=train: _forecast_ets(train, horizon),
+            "arima_111": lambda train=train: _forecast_arima(train, horizon),
         }
         if seasonal_periods is not None and len(train) >= seasonal_periods:
-            candidates["seasonal_naive"] = lambda: _forecast_seasonal_naive(
-                train, horizon, seasonal_periods
+            candidates["seasonal_naive"] = (
+                lambda train=train: _forecast_seasonal_naive(
+                    train, horizon, seasonal_periods
+                )
             )
         if seasonal_periods is not None and len(train) >= 2 * seasonal_periods:
-            candidates["ets_additive_seasonal"] = lambda: _forecast_seasonal_ets(
-                train, horizon, seasonal_periods
+            candidates["ets_additive_seasonal"] = (
+                lambda train=train: _forecast_seasonal_ets(
+                    train, horizon, seasonal_periods
+                )
             )
         if seasonal_periods is not None and len(train) >= 3 * seasonal_periods:
-            candidates["sarima_111_111"] = lambda: _forecast_sarima(
-                train, horizon, seasonal_periods
+            candidates["sarima_111_111"] = (
+                lambda train=train: _forecast_sarima(
+                    train, horizon, seasonal_periods
+                )
             )
 
         for model_name, forecast_fn in candidates.items():
@@ -131,7 +137,7 @@ def compare_univariate_forecasters(
                 forecast = np.asarray(forecast_fn(), dtype=float).reshape(-1)
                 if forecast.size != horizon or not np.isfinite(forecast).all():
                     raise ValueError("Model returned a non-finite or incorrectly sized forecast")
-            except Exception as exc:
+            except (ValueError, RuntimeError, FloatingPointError, np.linalg.LinAlgError) as exc:
                 failures.append({
                     "fold": fold + 1, "model": model_name,
                     "train_end": str(data.index[cutoff - 1]),
