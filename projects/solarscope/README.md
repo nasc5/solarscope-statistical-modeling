@@ -61,3 +61,18 @@ dados reais.
 ## Comparação avançada de modelos e diagnóstico de resíduos
 
 O módulo `projects/solarscope/src/model_comparison.py` compara estimadores em janelas temporais expansivas idênticas. Inclui candidatos Random Forest, Extra Trees e HistGradientBoosting, além de diagnóstico de resíduos por ACF e Ljung-Box. Os candidatos precisam receber pipelines de pré-processamento ajustados dentro de cada fold. O módulo não faz tuning automático nem promoção de modelos. Consulte `docs/MODEL_COMPARISON_PROTOCOL.md`.
+
+## Modelos estatísticos univariados (ETS, ARIMA e SARIMA)
+
+O módulo `projects/solarscope/src/statistical_forecasting.py` acrescenta um
+benchmark rolling-origin para séries mensais univariadas bem definidas:
+baseline ingênuo, sazonal ingênuo, ETS com tendência amortecida, ETS sazonal,
+ARIMA(1,1,1) e SARIMA sazonal quando há histórico suficiente. Os candidatos
+são avaliados nos mesmos cortes cronológicos e horizontes. Falhas de ajuste
+são registradas separadamente, em vez de serem ocultadas.
+
+**Importante:** esses métodos não devem ser aplicados diretamente a um painel
+municipal esparso. Primeiro é necessário definir e validar uma série agregada
+com significado de negócio e periodicidade regular. Consulte
+`docs/UNIVARIATE_FORECASTING_PROTOCOL.md`. Testes sintéticos verificam o
+comportamento do código, não comprovam desempenho empírico.
