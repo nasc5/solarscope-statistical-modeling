@@ -46,7 +46,11 @@ def diebold_mariano_test(
         actual, baseline_forecast, candidate_forecast
     )
     n = y.size
-    if isinstance(horizon, bool) or not isinstance(horizon, int) or not 1 <= horizon < n:
+    if (
+        isinstance(horizon, bool)
+        or not isinstance(horizon, int)
+        or not 1 <= horizon < n
+    ):
         raise ValueError("horizon must be an integer between 1 and n-1")
     if isinstance(power, bool) or power not in (1, 2):
         raise ValueError("power must be 1 (absolute) or 2 (squared) loss")
@@ -121,7 +125,11 @@ def moving_block_bootstrap_mean(
     n = series.size
     if n < 8 or not np.isfinite(series).all():
         raise ValueError("values must contain at least eight finite observations")
-    if isinstance(block_length, bool) or not isinstance(block_length, int) or not 1 <= block_length <= n:
+    if (
+        isinstance(block_length, bool)
+        or not isinstance(block_length, int)
+        or not 1 <= block_length <= n
+    ):
         raise ValueError("block_length must be an integer between 1 and n")
     if isinstance(resamples, bool) or not isinstance(resamples, int):
         raise TypeError("resamples must be an integer")
@@ -129,7 +137,10 @@ def moving_block_bootstrap_mean(
         raise ValueError("resamples must be at least 1000")
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise TypeError("seed must be an integer")
-    if not isinstance(confidence_level, (int, float)) or isinstance(confidence_level, bool):
+    if (
+        not isinstance(confidence_level, (int, float))
+        or isinstance(confidence_level, bool)
+    ):
         raise TypeError("confidence_level must be numeric")
     if not 0 < confidence_level < 1:
         raise ValueError("confidence_level must be between zero and one")
