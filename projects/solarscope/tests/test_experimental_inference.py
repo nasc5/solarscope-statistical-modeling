@@ -40,7 +40,11 @@ def test_sign_flip_test_is_reproducible_and_bounded():
 
 def test_holm_adjustment_is_monotone_and_caps_at_one():
     adjusted = holm_adjust({"a": 0.01, "b": 0.04, "c": 0.03})
-    assert adjusted == {"a": pytest.approx(0.03), "b": pytest.approx(0.06), "c": pytest.approx(0.06)}
+    assert adjusted == {
+        "a": pytest.approx(0.03),
+        "b": pytest.approx(0.06),
+        "c": pytest.approx(0.06),
+    }
 
 
 @pytest.mark.parametrize(
