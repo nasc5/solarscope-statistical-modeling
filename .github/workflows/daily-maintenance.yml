@@ -81,7 +81,7 @@ jobs:
           git add -u
           git commit -m "Apply validated Ruff safe fixes"
           git push origin "$branch"
-          gh pr create             --title "Automated maintenance: validated Ruff fixes"             --body "This PR contains only Ruff-supported safe fixes. The workflow reran Ruff and the project test suite before opening this PR. Human review is required; no automatic merge is performed."             --base "${GITHUB_BASE_REF:-main}"             --head "$branch" || true
+          gh pr create             --title "Automated maintenance: validated Ruff fixes"             --body "This PR contains only Ruff-supported safe fixes. The workflow reran Ruff and the project test suite before opening this PR. Human review is required; no automatic merge is performed."             --base "${GITHUB_BASE_REF:-${GITHUB_REF_NAME}}"             --head "$branch" || true
 
       - name: Final lint gate
         if: steps.autofix.outputs.changed != 'true'
