@@ -1,9 +1,9 @@
 """Shared benchmark record contract and like-for-like comparison utilities."""
 from __future__ import annotations
 
+from datetime import datetime
 import math
 import re
-from datetime import datetime
 
 
 _REQUIRED_FIELDS = {
@@ -40,7 +40,7 @@ def validate_benchmark_record(record: object) -> list[str]:
         errors.append("created_at must be an ISO-8601 string")
     else:
         try:
-            parsed = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+            parsed = datetime.fromisoformat(created_at)
             if parsed.tzinfo is None or parsed.utcoffset() is None:
                 errors.append("created_at must include a timezone")
         except ValueError:
