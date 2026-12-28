@@ -93,7 +93,7 @@ def paired_sign_flip_test(
     resamples: int = 10000,
     random_seed: int = 42,
 ) -> dict[str, float | int | str]:
-    """Monte Carlo two-sided paired sign-flip test of a zero mean difference."""
+    """Monte Carlo two-sided paired sign-flip test under symmetry about zero."""
     left = _finite_vector(baseline, "baseline")
     right = _finite_vector(candidate, "candidate")
     if len(left) != len(right):
@@ -122,7 +122,8 @@ def paired_sign_flip_test(
         "p_value_two_sided": p_value,
         "seed": random_seed,
         "method": "paired_monte_carlo_sign_flip",
-        "null_hypothesis": "mean paired difference equals zero",
+        "null_hypothesis": "paired differences are symmetric about zero",
+        "assumption": "sign-flip validity requires symmetry of paired differences under the null",
     }
 
 
