@@ -10,10 +10,12 @@ from projects.solarscope.src.advanced_evaluation import (
 
 def test_diebold_mariano_detects_clear_loss_difference():
     actual = np.arange(40, dtype=float)
-    better = actual + 0.1
-    worse = actual + 2.0
+    index = np.arange(40)
+    better = actual + 0.1 + 0.05 * (index % 3)
+    worse = actual + 1.5 + 0.5 * (index % 4)
     result = diebold_mariano_test(actual, better, worse, loss="absolute")
     assert result["mean_loss_difference"] < 0
+    assert result["p_value_two_sided"] is not None
     assert result["p_value_two_sided"] < 0.05
     assert "lower average loss" in result["interpretation"]
 
