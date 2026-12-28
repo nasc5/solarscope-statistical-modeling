@@ -63,3 +63,14 @@ def test_diebold_mariano_does_not_claim_significance_with_zero_variance():
 def test_conformal_rejects_invalid_alpha():
     with pytest.raises(ValueError, match="alpha"):
         conformal_prediction_interval([1], [1], [2], alpha=1.0)
+
+def test_diebold_mariano_rejects_boolean_horizon_and_hac_lags():
+    with pytest.raises(ValueError, match="horizon"):
+        diebold_mariano_test([1, 2, 3], [1, 2, 3], [2, 3, 4], horizon=True)
+    with pytest.raises(ValueError, match="hac_lags"):
+        diebold_mariano_test([1, 2, 3], [1, 2, 3], [2, 3, 4], hac_lags=True)
+
+
+def test_conformal_rejects_non_finite_alpha():
+    with pytest.raises(ValueError, match="alpha"):
+        conformal_prediction_interval([1], [1], [2], alpha=float("nan"))
