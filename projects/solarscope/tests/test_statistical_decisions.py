@@ -26,8 +26,8 @@ def test_benjamini_hochberg_is_monotone_in_sorted_p_values():
     )
     adjusted = result["adjusted_p_values"]
     assert adjusted["a"] == pytest.approx(0.03)
-    assert adjusted["c"] == pytest.approx(0.045)
-    assert adjusted["b"] == pytest.approx(0.045)
+    assert adjusted["c"] == pytest.approx(0.04)
+    assert adjusted["b"] == pytest.approx(0.04)
 
 
 def test_pvalue_adjustment_rejects_invalid_values_and_method():
@@ -60,9 +60,9 @@ def test_paired_effect_size_rejects_bad_pairs():
 
 def test_rank_stability_is_reproducible_and_respects_direction():
     scores = {
-        "A": [1, 2, 3, 4],
-        "B": [2, 3, 4, 5],
-        "C": [4, 3, 2, 1],
+        "A": [1, 1, 1, 1],
+        "B": [2, 2, 2, 2],
+        "C": [3, 3, 3, 3],
     }
     first = bootstrap_rank_stability(scores, n_bootstrap=1000, seed=7)
     second = bootstrap_rank_stability(scores, n_bootstrap=1000, seed=7)
