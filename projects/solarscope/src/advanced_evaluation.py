@@ -49,7 +49,7 @@ def diebold_mariano_test(
     lag is h-1. The normal approximation is reported; small samples need care.
     """
     y, a, b = _paired_arrays(actual, forecast_a, forecast_b)
-    if not isinstance(horizon, int) or horizon < 1:
+    if isinstance(horizon, bool) or not isinstance(horizon, int) or horizon < 1:
         raise ValueError("horizon must be a positive integer")
     if loss == "squared":
         differential = (y - a) ** 2 - (y - b) ** 2
@@ -59,7 +59,7 @@ def diebold_mariano_test(
         raise ValueError("loss must be 'squared' or 'absolute'")
 
     n = differential.size
-    if hac_lags is not None and (not isinstance(hac_lags, int) or hac_lags < 0):
+    if hac_lags is not None and (isinstance(hac_lags, bool) or not isinstance(hac_lags, int) or hac_lags < 0):
         raise ValueError("hac_lags must be a non-negative integer")
     max_lags = min(n - 1, horizon - 1 if hac_lags is None else hac_lags)
     centered = differential - differential.mean()
@@ -118,11 +118,11 @@ def paired_block_bootstrap_mae(
     """
     y, a, b = _paired_arrays(actual, forecast_a, forecast_b)
     n = y.size
-    if not 1 <= block_length <= n:
+    if isinstance(block_length, bool) or not isinstance(block_length, int) or not 1 <= block_length <= n:
         raise ValueError("block_length must be between 1 and sample size")
-    if n_resamples < 100:
+    if isinstance(n_resamples, bool) or not isinstance(n_resamples, int) or n_resamples < 100:
         raise ValueError("n_resamples must be >= 100")
-    if not 0 < confidence_level < 1:
+    if not np.isfinite(confidence_level) or not 0 < confidence_level < 1:
         raise ValueError("confidence_level must be between 0 and 1")
 
     point = float(np.mean(np.abs(y - a) - np.abs(y - b)))
@@ -172,7 +172,7 @@ def conformal_prediction_interval(
         raise ValueError("Calibration arrays must match and test predictions cannot be empty")
     if not (np.isfinite(y).all() and np.isfinite(pred).all() and np.isfinite(future).all()):
         raise ValueError("Inputs must contain only finite values")
-    if not 0 < alpha < 1:
+    if not np.isfinite(alpha) or not 0 < alpha < 1:
         raise ValueError("alpha must be between 0 and 1")
 
     scores = np.abs(y - pred)
