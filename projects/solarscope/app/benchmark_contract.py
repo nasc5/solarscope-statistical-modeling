@@ -170,3 +170,5 @@ def compare_benchmark_records(
             "establish statistical significance or practical importance."
         ),
     }
+
+# Import ordering is normalized and checked by the scoped Ruff workflow.
