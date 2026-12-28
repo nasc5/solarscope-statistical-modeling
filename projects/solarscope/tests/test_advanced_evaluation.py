@@ -42,6 +42,22 @@ def test_conformal_interval_uses_finite_sample_order_statistic():
     assert result["upper"] == [12.0, 22.0]
 
 
+def test_conformal_uses_infinite_radius_when_finite_sample_rank_is_unavailable():
+    result = conformal_prediction_interval([1], [1], [5], alpha=0.1)
+    assert result["quantile_rank"] == 2
+    assert result["interval_radius"] == float("inf")
+    assert result["lower"] == [float("-inf")]
+    assert result["upper"] == [float("inf")]
+    assert not result["finite_sample_quantile_available"]
+
+
+def test_diebold_mariano_does_not_claim_significance_with_zero_variance():
+    result = diebold_mariano_test([1, 2, 3], [2, 3, 4], [1, 2, 3])
+    assert result["statistic"] is None
+    assert result["p_value_two_sided"] is None
+    assert "undefined" in result["interpretation"]
+
+
 def test_conformal_rejects_invalid_alpha():
     with pytest.raises(ValueError, match="alpha"):
         conformal_prediction_interval([1], [1], [2], alpha=1.0)
