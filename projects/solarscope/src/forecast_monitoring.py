@@ -48,7 +48,7 @@ def page_hinkley(
     return {
         "alarm": alarm_index is not None,
         "alarm_index": alarm_index,
-        "observations": int(len(data)),
+        "observations": len(data),
         "delta": float(delta),
         "threshold": float(threshold),
         "method": "one-sided Page-Hinkley on ordered values",
