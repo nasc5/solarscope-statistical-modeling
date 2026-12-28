@@ -98,8 +98,10 @@ def paired_sign_flip_test(
     right = _finite_vector(candidate, "candidate")
     if len(left) != len(right):
         raise ValueError("baseline and candidate must have equal paired lengths")
-    if isinstance(resamples, bool) or not isinstance(resamples, int) or resamples < 1000:
+    if isinstance(resamples, bool) or not isinstance(resamples, int):
         raise TypeError("resamples must be an integer")
+    if resamples < 1000:
+        raise ValueError("resamples must be greater than or equal to 1000")
     if isinstance(random_seed, bool) or not isinstance(random_seed, int):
         raise TypeError("random_seed must be an integer")
 
