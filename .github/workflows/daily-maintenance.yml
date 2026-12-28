@@ -12,11 +12,6 @@ on:
       - "**/*.py"
       - "pyproject.toml"
       - "requirements*.txt"
-  pull_request:
-    paths:
-      - "**/*.py"
-      - "pyproject.toml"
-      - "requirements*.txt"
 
 permissions:
   contents: write
@@ -54,7 +49,7 @@ jobs:
 
       - name: Apply only Ruff-supported safe fixes
         id: autofix
-        if: steps.lint.outcome == 'failure' && github.event_name != 'pull_request'
+        if: steps.lint.outcome == 'failure'
         run: |
           ruff check . --fix
           if [ -n "$(git status --porcelain)" ]; then
