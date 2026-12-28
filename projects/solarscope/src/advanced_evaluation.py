@@ -92,7 +92,7 @@ def diebold_mariano_test(
         else "Forecasts have equal average loss on this sample."
     )
     return asdict(DieboldMarianoResult(
-        statistic=float(statistic),
+        statistic=statistic,
         p_value_two_sided=p_value,
         mean_loss_difference=mean_difference,
         observations=n,
