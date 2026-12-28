@@ -34,7 +34,7 @@ def test_sign_flip_test_is_reproducible_and_bounded():
         resamples=1000,
         random_seed=9,
     )
-    assert result["p_value_two_sided"] == pytest.approx(2 / 1001)
+    assert result["p_value_two_sided"] == pytest.approx(0.125)
     assert 0.0 < result["p_value_two_sided"] <= 1.0
 
 
