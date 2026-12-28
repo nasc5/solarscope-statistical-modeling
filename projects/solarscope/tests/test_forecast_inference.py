@@ -20,8 +20,8 @@ def test_diebold_mariano_detects_paired_candidate_improvement():
 
 def test_diebold_mariano_supports_absolute_loss_and_alternatives():
     actual = np.arange(20, dtype=float)
-    baseline = actual + 2
-    candidate = actual + 1
+    baseline = actual + 2 + np.sin(np.arange(20))
+    candidate = actual + 0.5 + 0.1 * np.sin(np.arange(20))
     result = diebold_mariano_test(
         actual, baseline, candidate, power=1, alternative="less"
     )
