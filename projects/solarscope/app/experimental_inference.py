@@ -11,7 +11,7 @@ def _finite_vector(values: object, name: str) -> list[float]:
     result = []
     for value in values:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ValueError(f"{name} must contain only numeric values")
+            raise TypeError(f"{name} must contain only numeric values")
         converted = float(value)
         if not math.isfinite(converted):
             raise ValueError(f"{name} must contain only finite values")
@@ -55,9 +55,9 @@ def paired_bootstrap_mean_difference(
         or not isinstance(resamples, int)
         or resamples < 1000
     ):
-        raise ValueError("resamples must be an integer greater than or equal to 1000")
+        raise TypeError("resamples must be an integer")
     if isinstance(random_seed, bool) or not isinstance(random_seed, int):
-        raise ValueError("random_seed must be an integer")
+        raise TypeError("random_seed must be an integer")
 
     differences = [new - old for old, new in zip(left, right)]
     observed = math.fsum(differences) / len(differences)
@@ -99,9 +99,9 @@ def paired_sign_flip_test(
     if len(left) != len(right):
         raise ValueError("baseline and candidate must have equal paired lengths")
     if isinstance(resamples, bool) or not isinstance(resamples, int) or resamples < 1000:
-        raise ValueError("resamples must be an integer greater than or equal to 1000")
+        raise TypeError("resamples must be an integer")
     if isinstance(random_seed, bool) or not isinstance(random_seed, int):
-        raise ValueError("random_seed must be an integer")
+        raise TypeError("random_seed must be an integer")
 
     differences = [new - old for old, new in zip(left, right)]
     observed = abs(math.fsum(differences) / len(differences))
@@ -133,10 +133,12 @@ def holm_adjust(p_values: dict[str, float]) -> dict[str, float]:
         raise ValueError("p_values must be a non-empty dictionary")
     checked = {}
     for name, value in p_values.items():
-        if not isinstance(name, str) or not name.strip():
+        if not isinstance(name, str):
+            raise TypeError("p-value names must be strings")
+        if not name.strip():
             raise ValueError("p-value names must be non-empty strings")
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ValueError(f"p-value for {name!r} must be numeric")
+            raise TypeError(f"p-value for {name!r} must be numeric")
         number = float(value)
         if not math.isfinite(number) or not 0.0 <= number <= 1.0:
             raise ValueError(f"p-value for {name!r} must be between zero and one")
