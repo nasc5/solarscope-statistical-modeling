@@ -170,4 +170,3 @@ def compare_benchmark_records(
         ),
     }
 
-# Ruff import ordering is auto-fixed and verified by the scoped workflow.
