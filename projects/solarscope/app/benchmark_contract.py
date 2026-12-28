@@ -5,7 +5,6 @@ import math
 import re
 from datetime import datetime
 
-
 _REQUIRED_FIELDS = {
     "schema_version",
     "project",
