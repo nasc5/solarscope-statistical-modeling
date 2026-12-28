@@ -42,3 +42,42 @@ def test_residual_diagnostics_reports_acf_and_ljung_box():
 def test_residual_diagnostics_rejects_short_input():
     with pytest.raises(ValueError):
         residual_diagnostics([1, 2], [1, 2])
+
+
+def test_residual_stability_reports_each_fold_and_bias_interval():
+    from projects.solarscope.src.model_comparison import residual_stability_by_fold
+
+    predictions = pd.DataFrame({
+        "fold": [1, 1, 1, 2, 2, 2],
+        "actual": [10, 10, 10, 10, 10, 10],
+        "prediction": [9, 10, 11, 12, 12, 12],
+    })
+    result = residual_stability_by_fold(predictions)
+    assert result["fold"].tolist() == [1, 2]
+    assert result["n"].tolist() == [3, 3]
+    assert result.loc[0, "bias"] == pytest.approx(0.0)
+    assert result.loc[1, "bias"] == pytest.approx(2.0)
+    assert result.loc[1, "mae"] == pytest.approx(2.0)
+    assert result.loc[1, "bias_ci_lower"] <= 2.0 <= result.loc[1, "bias_ci_upper"]
+
+
+def test_residual_stability_single_observation_has_no_interval():
+    from projects.solarscope.src.model_comparison import residual_stability_by_fold
+
+    result = residual_stability_by_fold(pd.DataFrame({
+        "fold": [1], "actual": [5], "prediction": [7],
+    }))
+    assert result.loc[0, "bias"] == pytest.approx(2.0)
+    assert np.isnan(result.loc[0, "bias_ci_lower"])
+
+
+@pytest.mark.parametrize("frame", [
+    pd.DataFrame({"fold": [1], "actual": [1], "prediction": [np.inf]}),
+    pd.DataFrame({"fold": [None], "actual": [1], "prediction": [1]}),
+    pd.DataFrame({"fold": [1], "actual": [1]}),
+])
+def test_residual_stability_rejects_invalid_input(frame):
+    from projects.solarscope.src.model_comparison import residual_stability_by_fold
+
+    with pytest.raises(ValueError):
+        residual_stability_by_fold(frame)
