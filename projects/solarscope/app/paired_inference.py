@@ -81,7 +81,9 @@ def paired_cluster_inference(
         raise TypeError("seed must be an integer")
 
     if cluster_ids is None:
-        normalized_clusters = [f"unit-{index}" for index in range(len(reference_values))]
+        normalized_clusters = [
+            f"unit-{index}" for index in range(len(reference_values))
+        ]
     else:
         if isinstance(cluster_ids, (str, bytes)) or not isinstance(
             cluster_ids, Sequence
@@ -159,7 +161,9 @@ def paired_cluster_inference(
             "alternative": "two-sided",
             "p_value": p_value,
             "method": permutation_method,
-            "permutations": permutation_count if cluster_count <= 16 else n_permutations,
+            "permutations": (
+                permutation_count if cluster_count <= 16 else n_permutations
+            ),
         },
         "seed": seed,
         "interpretation": (
