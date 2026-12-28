@@ -50,7 +50,11 @@ def paired_bootstrap_mean_difference(
         raise ValueError("baseline and candidate must have equal paired lengths")
     if not 0.0 < confidence_level < 1.0:
         raise ValueError("confidence_level must be between zero and one")
-    if isinstance(resamples, bool) or not isinstance(resamples, int) or resamples < 1000:
+    if (
+        isinstance(resamples, bool)
+        or not isinstance(resamples, int)
+        or resamples < 1000
+    ):
         raise ValueError("resamples must be an integer greater than or equal to 1000")
     if isinstance(random_seed, bool) or not isinstance(random_seed, int):
         raise ValueError("random_seed must be an integer")
