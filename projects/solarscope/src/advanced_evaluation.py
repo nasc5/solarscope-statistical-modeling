@@ -16,8 +16,8 @@ from scipy.stats import norm
 
 @dataclass(frozen=True)
 class DieboldMarianoResult:
-    statistic: float
-    p_value_two_sided: float
+    statistic: float | None
+    p_value_two_sided: float | None
     mean_loss_difference: float
     observations: int
     hac_lags: int
@@ -49,8 +49,8 @@ def diebold_mariano_test(
     lag is h-1. The normal approximation is reported; small samples need care.
     """
     y, a, b = _paired_arrays(actual, forecast_a, forecast_b)
-    if horizon < 1:
-        raise ValueError("horizon must be >= 1")
+    if not isinstance(horizon, int) or horizon < 1:
+        raise ValueError("horizon must be a positive integer")
     if loss == "squared":
         differential = (y - a) ** 2 - (y - b) ** 2
     elif loss == "absolute":
@@ -59,27 +59,33 @@ def diebold_mariano_test(
         raise ValueError("loss must be 'squared' or 'absolute'")
 
     n = differential.size
+    if hac_lags is not None and (not isinstance(hac_lags, int) or hac_lags < 0):
+        raise ValueError("hac_lags must be a non-negative integer")
     max_lags = min(n - 1, horizon - 1 if hac_lags is None else hac_lags)
-    if max_lags < 0:
-        raise ValueError("hac_lags must be >= 0")
     centered = differential - differential.mean()
     long_run_variance = float(np.dot(centered, centered) / n)
     for lag in range(1, max_lags + 1):
         covariance = float(np.dot(centered[lag:], centered[:-lag]) / n)
         long_run_variance += 2.0 * (1.0 - lag / (max_lags + 1.0)) * covariance
 
+    correction_squared = (n + 1 - 2 * horizon + horizon * (horizon - 1) / n) / n
+    if correction_squared <= 0:
+        raise ValueError("sample size is too small for the requested horizon and HLN correction")
     if long_run_variance <= np.finfo(float).eps:
-        statistic = 0.0 if abs(differential.mean()) <= np.finfo(float).eps else float(np.sign(differential.mean()) * np.inf)
-        p_value = 1.0 if statistic == 0.0 else 0.0
+        # A constant loss differential has no estimable sampling variance.
+        # Returning p=0 or p=1 would create false inferential certainty.
+        statistic = None
+        p_value = None
     else:
         statistic = float(differential.mean() / np.sqrt(long_run_variance / n))
-        correction_squared = (n + 1 - 2 * horizon + horizon * (horizon - 1) / n) / n
-        statistic *= float(np.sqrt(max(correction_squared, 0.0)))
+        statistic *= float(np.sqrt(correction_squared))
         p_value = float(2.0 * norm.sf(abs(statistic)))
 
     mean_difference = float(differential.mean())
     interpretation = (
-        "Forecast A has higher average loss than forecast B."
+        "The loss differential has zero estimated variance; inferential testing is undefined."
+        if statistic is None
+        else "Forecast A has higher average loss than forecast B."
         if mean_difference > 0
         else "Forecast A has lower average loss than forecast B."
         if mean_difference < 0
@@ -170,8 +176,10 @@ def conformal_prediction_interval(
         raise ValueError("alpha must be between 0 and 1")
 
     scores = np.abs(y - pred)
-    rank = min(int(np.ceil((scores.size + 1) * (1.0 - alpha))), scores.size)
-    radius = float(np.sort(scores)[rank - 1])
+    rank = int(np.ceil((scores.size + 1) * (1.0 - alpha)))
+    # The formal finite-sample split-conformal quantile is +infinity when
+    # the requested order statistic exceeds the calibration sample size.
+    radius = float("inf") if rank > scores.size else float(np.sort(scores)[rank - 1])
     return {
         "alpha": alpha,
         "nominal_coverage": 1.0 - alpha,
@@ -181,5 +189,6 @@ def conformal_prediction_interval(
         "lower": (future - radius).tolist(),
         "prediction": future.tolist(),
         "upper": (future + radius).tolist(),
+        "finite_sample_quantile_available": rank <= scores.size,
         "coverage_assumption": "Exchangeability; assess empirical chronological coverage under serial dependence.",
     }
