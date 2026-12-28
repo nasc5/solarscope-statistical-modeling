@@ -4,7 +4,9 @@ import pytest
 from sklearn.linear_model import LinearRegression
 
 from projects.solarscope.src.model_comparison import (
-    candidate_estimators, compare_estimators_expanding_window, residual_diagnostics,
+    candidate_estimators,
+    compare_estimators_expanding_window,
+    residual_diagnostics,
 )
 
 
