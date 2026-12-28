@@ -23,9 +23,11 @@ def validate_benchmark_record(record: object) -> list[str]:
     if not isinstance(record, dict):
         return ["record must be a dictionary"]
 
-    errors = sorted(_REQUIRED_FIELDS - record.keys())
-    if errors:
-        return [f"missing required field: {field}" for field in errors]
+    missing = sorted(_REQUIRED_FIELDS - record.keys())
+    if missing:
+        return [f"missing required field: {field}" for field in missing]
+    extra = sorted(record.keys() - _REQUIRED_FIELDS)
+    errors = [f"unexpected field: {field}" for field in extra]
 
     if record["schema_version"] != "1.0":
         errors.append("schema_version must be '1.0'")
@@ -36,19 +38,28 @@ def validate_benchmark_record(record: object) -> list[str]:
 
     created_at = record["created_at"]
     if not isinstance(created_at, str):
-        errors.append("created_at must be an ISO-8601 string")
+        errors.append("created_at must be an RFC-3339 date-time string")
     else:
         try:
-            parsed = datetime.datetime.fromisoformat(created_at)
+            if not re.fullmatch(
+                r".*T.*(?:Z|[+-]\\d{2}:\\d{2})$", created_at
+            ):
+                raise ValueError
+            parsed = datetime.datetime.fromisoformat(created_at.replace("Z", "+00:00"))
             if parsed.tzinfo is None or parsed.utcoffset() is None:
                 errors.append("created_at must include a timezone")
         except ValueError:
-            errors.append("created_at must be a valid ISO-8601 datetime")
+            errors.append("created_at must be a valid RFC-3339 date-time")
 
     dataset = record["dataset"]
     if not isinstance(dataset, dict):
         errors.append("dataset must be a dictionary")
     else:
+        expected_dataset_fields = {"name", "version", "fingerprint"}
+        for field in sorted(dataset.keys() - expected_dataset_fields):
+            errors.append(f"unexpected dataset field: {field}")
+        for field in sorted(expected_dataset_fields - dataset.keys()):
+            errors.append(f"missing dataset field: {field}")
         for field in ("name", "version", "fingerprint"):
             value = dataset.get(field)
             if not isinstance(value, str) or not value.strip():
@@ -61,6 +72,11 @@ def validate_benchmark_record(record: object) -> list[str]:
     if not isinstance(protocol, dict):
         errors.append("protocol must be a dictionary")
     else:
+        expected_protocol_fields = {"validation_strategy", "random_seed"}
+        for field in sorted(protocol.keys() - expected_protocol_fields):
+            errors.append(f"unexpected protocol field: {field}")
+        for field in sorted(expected_protocol_fields - protocol.keys()):
+            errors.append(f"missing protocol field: {field}")
         strategy = protocol.get("validation_strategy")
         if not isinstance(strategy, str) or not strategy.strip():
             errors.append("protocol.validation_strategy must be a non-empty string")
@@ -91,6 +107,11 @@ def validate_benchmark_record(record: object) -> list[str]:
             if not isinstance(item, dict):
                 errors.append(f"metadata for metric {name!r} must be a dictionary")
                 continue
+            expected_metadata_fields = {"unit", "direction"}
+            for field in sorted(item.keys() - expected_metadata_fields):
+                errors.append(f"unexpected metadata field for metric {name!r}: {field}")
+            for field in sorted(expected_metadata_fields - item.keys()):
+                errors.append(f"missing metadata field for metric {name!r}: {field}")
             unit = item.get("unit")
             direction = item.get("direction")
             if not isinstance(unit, str) or not unit.strip():
