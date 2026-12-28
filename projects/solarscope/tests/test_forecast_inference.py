@@ -9,8 +9,8 @@ from projects.solarscope.src.forecast_inference import (
 
 def test_diebold_mariano_detects_paired_candidate_improvement():
     actual = np.linspace(10.0, 30.0, 40)
-    baseline = actual + 2.0
-    candidate = actual + 0.5
+    baseline = actual + 2.0 + np.sin(np.arange(40))
+    candidate = actual + 0.5 + 0.1 * np.sin(np.arange(40))
     result = diebold_mariano_test(actual, baseline, candidate, horizon=3)
     assert result["mean_loss_difference_candidate_minus_baseline"] < 0
     assert result["p_value"] < 0.05
