@@ -42,7 +42,7 @@ def validate_benchmark_record(record: object) -> list[str]:
     else:
         try:
             if not re.fullmatch(
-                r".*T.*(?:Z|[+-]\\d{2}:\\d{2})$", created_at
+                r".*T.*(?:Z|[+-]\d{2}:\d{2})$", created_at
             ):
                 raise ValueError
             parsed = datetime.datetime.fromisoformat(created_at.replace("Z", "+00:00"))
