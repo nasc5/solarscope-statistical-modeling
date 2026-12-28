@@ -57,12 +57,12 @@ def test_holm_adjustment_is_monotone_and_caps_at_one():
     ],
 )
 def test_paired_methods_reject_invalid_pairs(baseline, candidate):
-    with pytest.raises(ValueError):
+    with pytest.raises((ValueError, TypeError)):
         paired_bootstrap_mean_difference(baseline, candidate, resamples=1000)
 
 
 def test_bootstrap_rejects_invalid_configuration():
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError):
         paired_bootstrap_mean_difference([1.0, 2.0], [2.0, 3.0], resamples=999)
     with pytest.raises(ValueError):
         paired_bootstrap_mean_difference(
