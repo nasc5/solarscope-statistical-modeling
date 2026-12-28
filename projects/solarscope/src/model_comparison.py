@@ -106,3 +106,56 @@ def residual_diagnostics(actual: Any, predicted: Any, *, max_lag: int = 12) -> d
         "ljung_box_p_value": p_value,
         "interpretation": "Residual autocorrelation signal detected" if p_value < 0.05 else "No strong residual autocorrelation signal at selected lags",
     }
+
+
+def residual_stability_by_fold(
+    predictions: pd.DataFrame, *, fold_col: str = "fold",
+    actual_col: str = "actual", prediction_col: str = "prediction",
+) -> pd.DataFrame:
+    """Summarize forecast-error stability separately for each temporal fold.
+
+    Bias is prediction minus actual. The confidence interval is a descriptive
+    t interval for the within-fold mean error; serial dependence and clustered
+    observations can invalidate its nominal coverage, so it is not a formal
+    time-series inference procedure.
+    """
+    required = {fold_col, actual_col, prediction_col}
+    missing = sorted(required.difference(predictions.columns))
+    if missing:
+        raise ValueError(f"Missing required columns: {missing}")
+    data = predictions.loc[:, [fold_col, actual_col, prediction_col]].copy()
+    if data.empty or data[fold_col].isna().any():
+        raise ValueError("Predictions must contain non-empty, non-missing folds")
+    data[actual_col] = pd.to_numeric(data[actual_col], errors="coerce")
+    data[prediction_col] = pd.to_numeric(data[prediction_col], errors="coerce")
+    values = data[[actual_col, prediction_col]].to_numpy(dtype=float)
+    if not np.isfinite(values).all():
+        raise ValueError("Actual and prediction values must be finite numeric values")
+    from scipy.stats import t
+
+    rows: list[dict[str, Any]] = []
+    for fold, group in data.groupby(fold_col, sort=True, dropna=False):
+        errors = (
+            group[prediction_col].to_numpy(dtype=float)
+            - group[actual_col].to_numpy(dtype=float)
+        )
+        n = int(errors.size)
+        bias = float(errors.mean())
+        if n >= 2:
+            standard_error = float(errors.std(ddof=1) / np.sqrt(n))
+            critical = float(t.ppf(0.975, df=n - 1))
+            lower, upper = bias - critical * standard_error, bias + critical * standard_error
+        else:
+            standard_error, lower, upper = float("nan"), float("nan"), float("nan")
+        rows.append({
+            "fold": fold,
+            "n": n,
+            "bias": bias,
+            "mae": float(np.mean(np.abs(errors))),
+            "rmse": float(np.sqrt(np.mean(errors ** 2))),
+            "residual_std": float(np.std(errors, ddof=1)) if n >= 2 else float("nan"),
+            "bias_se": standard_error,
+            "bias_ci_lower": float(lower),
+            "bias_ci_upper": float(upper),
+        })
+    return pd.DataFrame(rows)
