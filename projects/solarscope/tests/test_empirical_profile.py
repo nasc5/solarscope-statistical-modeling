@@ -4,6 +4,7 @@ import pytest
 from projects.solarscope.src.empirical_profile import (
     MIN_MONTHS_FOR_BACKTEST,
     build_profile,
+    temporal_eligibility,
 )
 
 
@@ -55,3 +56,18 @@ def test_backtest_history_requirement_is_explicit():
 
     assert report["temporal_backtest"]["minimum_months_required"] == MIN_MONTHS_FOR_BACKTEST
     assert report["temporal_backtest"]["months_available"] == 2
+
+
+def test_temporal_eligibility_uses_distinct_archived_months():
+    months = pd.date_range("2024-01-01", periods=MIN_MONTHS_FOR_BACKTEST, freq="MS")
+    result = temporal_eligibility(months)
+
+    assert result["eligible"] is True
+    assert result["months_available"] == MIN_MONTHS_FOR_BACKTEST
+
+
+def test_temporal_eligibility_rejects_repeated_snapshots_from_same_month():
+    result = temporal_eligibility(["2026-12-01", "2026-12-15", "2026-12-29"])
+
+    assert result["eligible"] is False
+    assert result["months_available"] == 1
