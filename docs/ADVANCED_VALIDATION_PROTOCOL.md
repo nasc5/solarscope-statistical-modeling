@@ -33,7 +33,7 @@ Complexity is not evidence of superiority. Select models using out-of-sample per
 
 Report MAE, RMSE and mean error/bias by fold and in aggregate. State the scale and units of the target. Do not compare metrics computed on different target transformations without converting them to a common scale.
 
-Use paired comparisons only when forecasts are aligned on identical origins and horizons. Diebold–Mariano inference requires an appropriate loss differential and variance estimate; report an unavailable/degenerate inference result as unavailable, not as an artificial p-value. Account for serial dependence with a justified HAC lag choice.
+Use paired comparisons only when forecasts are aligned on identical origins and horizons. Diebold-Mariano inference requires an appropriate loss differential and variance estimate; report an unavailable/degenerate inference result as unavailable, not as an artificial p-value. Account for serial dependence with a justified HAC lag choice.
 
 For block bootstrap, document block construction, number of replicates and random seed. For conformal intervals, document calibration design, nominal coverage, finite-sample quantile availability and empirical coverage/width on held-out data. Do not claim nominal coverage as observed coverage.
 
