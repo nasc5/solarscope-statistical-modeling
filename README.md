@@ -42,13 +42,17 @@ Run it with:
 ```bash
 python -m projects.solarscope.src.empirical_profile \
   --input caminho/para/gd_projects.csv \
-  --source-manifest caminho/para/manifest.json
+  --source-manifest caminho/para/manifest.json \
+  --history-input caminho/para/aneel_municipality_snapshots.csv
 ```
 
 Cross-sectional statistics use only the latest snapshot to avoid double
 counting projects across historical snapshots. The reference month is the
-snapshot month, not the original connection date. The configured 12-month
-forecast target, 24-month initial training window and 3-month test window
-require at least 39 distinct monthly snapshots. Until that history exists,
-the workflow reports descriptive results and explicitly skips predictive
-backtesting rather than manufacturing a time series.
+snapshot month, not the original connection date. The optional history file
+contains privacy-safe municipality-month aggregates (project stock and
+installed-capacity stock) and is maintained by the GridFlow workflow. The
+temporal model accepts either project-level snapshots or these aggregates.
+The configured 12-month forecast target, 24-month initial training window
+and 3-month test window require at least 39 distinct monthly snapshots. Until
+that history exists, the workflow reports descriptive results and explicitly
+skips predictive backtesting rather than manufacturing a time series.
