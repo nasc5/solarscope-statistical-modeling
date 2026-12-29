@@ -23,6 +23,27 @@ def _concentration(values: pd.Series) -> tuple[float, float]:
     return hhi, max(0.0, min(1.0, normalized))
 
 
+def temporal_eligibility(reference_months: pd.Series | list) -> dict:
+    dates = pd.to_datetime(pd.Series(reference_months), errors="coerce")
+    months = sorted(dates.dropna().dt.to_period("M").astype(str).unique().tolist())
+    eligible = len(months) >= MIN_MONTHS_FOR_BACKTEST
+    return {
+        "eligible": eligible,
+        "months_available": len(months),
+        "minimum_months_required": MIN_MONTHS_FOR_BACKTEST,
+        "status": "eligible" if eligible else "insufficient_historical_snapshots",
+        "reason": (
+            "At least 39 distinct monthly snapshots are required for the "
+            "configured 24-month initial training window, 12-month target "
+            "and 3-month test window."
+            if not eligible
+            else "The minimum chronological history requirement is met; "
+            "run the expanding-window backtest and inspect its fold diagnostics."
+        ),
+        "reference_months": months,
+    }
+
+
 def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
     missing = REQUIRED - set(frame.columns)
     if missing:
@@ -145,6 +166,7 @@ def run(
     input_path: str | Path,
     output_dir: str | Path,
     source_manifest: str | Path | None = None,
+    history_input: str | Path | None = None,
 ) -> dict:
     frame = pd.read_csv(input_path)
     report, state, municipality = build_profile(frame)
@@ -153,6 +175,14 @@ def run(
         report["source_provenance"] = json.loads(
             manifest_path.read_text(encoding="utf-8")
         )
+    if history_input:
+        history = pd.read_csv(history_input, usecols=["reference_month"])
+        report["temporal_backtest"] = temporal_eligibility(history["reference_month"])
+        report["history_archive"] = {
+            "path": str(history_input),
+            "municipality_month_rows": int(len(history)),
+            "distinct_reference_months": report["temporal_backtest"]["months_available"],
+        }
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     (output / "real_data_profile.json").write_text(
@@ -169,5 +199,6 @@ if __name__ == "__main__":
     parser.add_argument("--input", required=True)
     parser.add_argument("--output-dir", default="projects/solarscope/artifacts")
     parser.add_argument("--source-manifest", default=None)
+    parser.add_argument("--history-input", default=None)
     args = parser.parse_args()
-    run(args.input, args.output_dir, args.source_manifest)
+    run(args.input, args.output_dir, args.source_manifest, args.history_input)
