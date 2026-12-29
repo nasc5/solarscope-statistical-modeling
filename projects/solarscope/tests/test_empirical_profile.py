@@ -25,9 +25,11 @@ def test_profile_calculates_real_data_descriptive_metrics():
     report, state, municipality = build_profile(sample_data())
 
     assert report["valid_rows"] == 4
-    assert report["unique_projects"] == 4
+    assert report["unique_projects"] == 2
+    assert report["unique_projects_all_snapshots"] == 4
     assert report["n_reference_months"] == 2
-    assert report["capacity_kw"]["total"] == 50.0
+    assert report["capacity_kw"]["total_latest_snapshot"] == 20.0
+    assert report["profile_reference_month"] == "2025-02"
     assert state.iloc[0]["state"] == "PB"
     assert municipality.iloc[0]["municipality"] == "Joao Pessoa"
     assert report["temporal_backtest"]["status"] == "insufficient_historical_snapshots"
