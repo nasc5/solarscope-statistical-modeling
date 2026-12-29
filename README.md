@@ -1,63 +1,64 @@
-# SolarScope — Statistical Modeling & Validation
+# SolarScope: modelagem estatística aplicada à geração distribuída
 
-[**Open the live interactive demo**](https://nasc5.github.io/solarscope-statistical-modeling/) · Free GitHub Pages static demonstration.
+[Demonstração no navegador](https://nasc5.github.io/solarscope-statistical-modeling/)
 
+[![Testes](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/tests.yml) [![Qualidade e segurança](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/quality.yml) [![CodeQL](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/codeql.yml)
 
-[![Tests](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/tests.yml) [![Quality and security](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/quality.yml) [![CodeQL](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/codeql.yml)
+O SolarScope reúne métodos estatísticos para estudar a evolução da geração distribuída em nível municipal. O trabalho parte de snapshots mensais, organiza as observações em painel e compara modelos com baselines em cortes cronológicos.
 
-An applied statistical-learning project for exploring, training and validating models on energy-related panel data. It emphasizes reproducibility, temporal validation, transparent baselines and monitoring rather than optimizing a metric without context.
+O código inclui modelos de regressão e classificação, agrupamento, identificação exploratória de observações atípicas, análise de resíduos e procedimentos para comparar previsões. A escolha do modelo depende da estrutura dos dados e do resultado da validação, não apenas de uma métrica isolada.
 
-## Methods
-- Data preparation and feature engineering.
-- Regression and classification workflows.
-- Time-aware train/validation design.
-- Baseline comparison and experiment tracking.
-- Monitoring utilities for prediction and data drift.
+## Métodos disponíveis
 
-## Run locally
-Use Python 3.11+.
+- Preparação de painel município-mês e criação de variáveis defasadas.
+- Comparação de baseline ingênuo com Ridge Regression.
+- Regressão logística para identificar municípios com aceleração acima de um percentil definido.
+- K-means e Isolation Forest em análises exploratórias.
+- Validação temporal com MAE, RMSE, R², PR-AUC e PSI.
+- Comparação pareada de erros, bootstrap em blocos e intervalos conformais.
+- Modelos univariados ETS, ARIMA e SARIMA para séries mensais regulares.
+
+## Execução local
+
+Requer Python 3.11 ou superior.
 
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+# Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
 pytest -q
 ```
 
-See `projects/solarscope/README.md` for methodology, commands, assumptions and limitations.
-
-## Responsible interpretation
-Synthetic or example datasets are not evidence of real-world predictive performance. Model metrics must be regenerated on the documented dataset and temporal split before drawing conclusions. This repository does not claim a production model.
-
-**Author:** Teresa Nascimento · Statistics · Python · R · Machine Learning
-
-
-## Real ANEEL snapshot profiling
-
-The module `projects/solarscope/src/empirical_profile.py` profiles the latest
-reference-month snapshot from the normalized public ANEEL MMGD dataset. It
-produces state and municipality summaries, installed-capacity distributions,
-HHI concentration measures, and a report carrying the source retrieval
-manifest and SHA-256 fingerprint.
-
-Run it with:
+Treinamento exploratório:
 
 ```bash
-python -m projects.solarscope.src.empirical_profile \
-  --input caminho/para/gd_projects.csv \
-  --source-manifest caminho/para/manifest.json \
-  --history-input caminho/para/aneel_municipality_snapshots.csv
+python -m projects.solarscope.src.train --input caminho/para/gd_projects.csv
 ```
 
-Cross-sectional statistics use only the latest snapshot to avoid double
-counting projects across historical snapshots. The reference month is the
-snapshot month, not the original connection date. The optional history file
-contains privacy-safe municipality-month aggregates (project stock and
-installed-capacity stock) and is maintained by the GridFlow workflow. The
-temporal model accepts either project-level snapshots or these aggregates.
-The configured 12-month forecast target, 24-month initial training window
-and 3-month test window require at least 39 distinct monthly snapshots. Until
-that history exists, the workflow reports descriptive results and explicitly
-skips predictive backtesting rather than manufacturing a time series.
+Backtest com janela expansiva:
+
+```bash
+python -m projects.solarscope.src.temporal_backtest --input caminho/para/gd_projects.csv
+```
+
+O backtest utiliza, por padrão, 24 períodos para o treinamento inicial, 3 períodos de teste e avanço de 3 períodos entre folds. Os resultados são gravados em `projects/solarscope/artifacts/`. O código não promove nem substitui automaticamente um modelo. Qualquer escolha de modelo exige avaliação dos resultados e revisão humana.
+
+A entrada deve conter `reference_month`, `municipality`, `state`, `capacity_kw` e `project_id`. O GridFlow pode preparar essa base a partir dos dados da ANEEL.
+
+## Perfil empírico da ANEEL
+
+O módulo `projects/solarscope/src/empirical_profile.py` resume o snapshot mais recente da base pública de geração distribuída. Calcula indicadores por estado e município, distribuição da potência instalada e medidas de concentração, incluindo o HHI. O relatório mantém a referência ao manifesto de coleta e ao SHA-256 da fonte.
+
+A análise transversal utiliza apenas o snapshot mais recente, evitando contar o mesmo projeto em vários meses. O histórico agregado por município e mês pode ser informado como entrada adicional.
+
+## Limite da validação temporal
+
+A base atual contém apenas um mês de referência distinto no histórico persistente. O desenho de backtest configurado exige pelo menos 39 meses: 24 para o treinamento inicial, 12 para o horizonte previsto e 3 para o teste. Enquanto esse histórico não estiver disponível, o projeto apresenta os indicadores descritivos e não declara desempenho preditivo validado com os dados reais.
+
+O mês de referência do arquivo da ANEEL identifica o snapshot publicado, não a data original de conexão do sistema. A potência instalada também não representa geração efetiva ou consumo.
+
+Consulte [projects/solarscope/README.md](projects/solarscope/README.md) para os comandos, as hipóteses e os detalhes dos métodos.
+
+**Autora:** Teresa Nascimento
