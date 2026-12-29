@@ -18,6 +18,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build Docker image without publishing
-        run: docker build --tag portfolio-ci:${GITHUB_SHA} .
+        run: docker build --tag project-ci:${GITHUB_SHA} .
       - name: Validate Compose configuration without starting services
         run: docker compose config --quiet
