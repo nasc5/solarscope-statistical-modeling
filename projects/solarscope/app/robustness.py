@@ -56,7 +56,10 @@ def paired_bootstrap_intervals(
         raise ValueError("n_bootstrap must be at least 1000")
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise TypeError("seed must be an integer")
-    if not isinstance(confidence_level, (int, float)) or isinstance(confidence_level, bool):
+    if (
+        not isinstance(confidence_level, (int, float))
+        or isinstance(confidence_level, bool)
+    ):
         raise TypeError("confidence_level must be numeric")
     if not 0 < confidence_level < 1:
         raise ValueError("confidence_level must be between zero and one")
