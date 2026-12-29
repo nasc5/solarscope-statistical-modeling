@@ -1,4 +1,4 @@
-# Empirical validation runbook — SolarScope
+# Empirical validation runbook : SolarScope
 
 ## Status and data boundary
 
