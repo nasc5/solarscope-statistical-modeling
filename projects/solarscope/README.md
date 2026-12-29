@@ -76,3 +76,8 @@ municipal esparso. Primeiro é necessário definir e validar uma série agregada
 com significado de negócio e periodicidade regular. Consulte
 `docs/UNIVARIATE_FORECASTING_PROTOCOL.md`. Testes sintéticos verificam o
 comportamento do código, não comprovam desempenho empírico.
+
+
+## Proveniência e validação empírica
+
+Use `projects/solarscope/app/experiment_provenance.py` para gerar SHA-256 do arquivo de entrada e salvar manifestos de benchmark validados pelo contrato v1.0. O protocolo específico de dados, métricas, cortes de validação e limitações está em [EMPIRICAL_VALIDATION_RUNBOOK.md](../../docs/EMPIRICAL_VALIDATION_RUNBOOK.md). As regras de interoperabilidade entre os quatro projetos estão em [CROSS_PROJECT_BENCHMARK_INTEROPERABILITY.md](../../docs/CROSS_PROJECT_BENCHMARK_INTEROPERABILITY.md).
