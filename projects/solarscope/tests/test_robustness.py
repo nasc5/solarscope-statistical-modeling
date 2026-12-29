@@ -41,7 +41,7 @@ def test_sensitivity_reports_robust_summaries():
 
 def test_sensitivity_rejects_invalid_inputs():
     with pytest.raises(ValueError, match="equal lengths"):
-        paired_difference_sensitivity([1, 2], [1])
+        paired_difference_sensitivity([1, 2], [1, 2, 3])
     with pytest.raises(ValueError, match="trim_fraction"):
         paired_difference_sensitivity([1, 2], [0, 1], trim_fraction=0.5)
 
