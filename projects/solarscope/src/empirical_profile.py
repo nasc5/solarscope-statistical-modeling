@@ -134,9 +134,18 @@ def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame
     return report, state, municipality
 
 
-def run(input_path: str | Path, output_dir: str | Path) -> dict:
+def run(
+    input_path: str | Path,
+    output_dir: str | Path,
+    source_manifest: str | Path | None = None,
+) -> dict:
     frame = pd.read_csv(input_path)
     report, state, municipality = build_profile(frame)
+    if source_manifest:
+        manifest_path = Path(source_manifest)
+        report["source_provenance"] = json.loads(
+            manifest_path.read_text(encoding="utf-8")
+        )
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     (output / "real_data_profile.json").write_text(
@@ -152,5 +161,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Profile real ANEEL MMGD data.")
     parser.add_argument("--input", required=True)
     parser.add_argument("--output-dir", default="projects/solarscope/artifacts")
+    parser.add_argument("--source-manifest", default=None)
     args = parser.parse_args()
-    run(args.input, args.output_dir)
+    run(args.input, args.output_dir, args.source_manifest)
