@@ -39,16 +39,17 @@ def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame
     for column in ("project_id", "municipality", "state"):
         data[column] = data[column].astype("string").str.strip()
 
-    invalid_rows = int(
+    invalid_mask = (
         data[["reference_month", "capacity_kw", "project_id", "municipality", "state"]]
         .isna()
         .any(axis=1)
-        .sum()
+        | data["capacity_kw"].lt(0)
+        | data["project_id"].eq("")
+        | data["municipality"].eq("")
+        | data["state"].eq("")
     )
-    data = data.dropna(
-        subset=["reference_month", "capacity_kw", "project_id", "municipality", "state"]
-    )
-    data = data[data["capacity_kw"] >= 0]
+    invalid_rows = int(invalid_mask.sum())
+    data = data.loc[~invalid_mask].copy()
     duplicate_rows = int(
         data.duplicated(["project_id", "reference_month"]).sum()
     )
@@ -58,8 +59,11 @@ def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame
     if data.empty:
         raise ValueError("No valid observations remain after data-quality checks.")
 
+    latest_month = data["reference_month"].max()
+    latest = data.loc[data["reference_month"].eq(latest_month)].copy()
+
     municipality = (
-        data.groupby(["state", "municipality"], as_index=False)
+        latest.groupby(["state", "municipality"], as_index=False)
         .agg(
             projects=("project_id", "nunique"),
             capacity_kw=("capacity_kw", "sum"),
@@ -68,7 +72,7 @@ def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame
         .reset_index(drop=True)
     )
     state = (
-        data.groupby("state", as_index=False)
+        latest.groupby("state", as_index=False)
         .agg(
             projects=("project_id", "nunique"),
             municipalities=("municipality", "nunique"),
@@ -78,7 +82,7 @@ def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame
         .reset_index(drop=True)
     )
 
-    total_capacity = float(data["capacity_kw"].sum())
+    total_capacity = float(latest["capacity_kw"].sum())
     state_hhi, state_hhi_normalized = _concentration(state["capacity_kw"])
     municipality_hhi, municipality_hhi_normalized = _concentration(
         municipality["capacity_kw"]
@@ -92,18 +96,21 @@ def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame
         "valid_rows": len(data),
         "invalid_rows_removed": invalid_rows,
         "duplicate_project_month_rows_removed": duplicate_rows,
-        "unique_projects": int(data["project_id"].nunique()),
-        "unique_states": int(data["state"].nunique()),
+        "profile_reference_month": latest_month.strftime("%Y-%m"),
+        "latest_snapshot_rows": len(latest),
+        "unique_projects": int(latest["project_id"].nunique()),
+        "unique_projects_all_snapshots": int(data["project_id"].nunique()),
+        "unique_states": int(latest["state"].nunique()),
         "unique_municipalities": int(municipality.shape[0]),
         "reference_months": months,
         "n_reference_months": len(months),
         "capacity_kw": {
-            "total": total_capacity,
-            "mean_per_project": float(data.groupby("project_id")["capacity_kw"].sum().mean()),
-            "median_per_record": float(data["capacity_kw"].median()),
-            "p25_per_record": float(data["capacity_kw"].quantile(0.25)),
-            "p75_per_record": float(data["capacity_kw"].quantile(0.75)),
-            "maximum_per_record": float(data["capacity_kw"].max()),
+            "total_latest_snapshot": total_capacity,
+            "mean_per_project_latest_snapshot": float(latest["capacity_kw"].mean()),
+            "median_per_project_latest_snapshot": float(latest["capacity_kw"].median()),
+            "p25_per_project_latest_snapshot": float(latest["capacity_kw"].quantile(0.25)),
+            "p75_per_project_latest_snapshot": float(latest["capacity_kw"].quantile(0.75)),
+            "maximum_per_project_latest_snapshot": float(latest["capacity_kw"].max()),
         },
         "concentration": {
             "state_hhi": state_hhi,
