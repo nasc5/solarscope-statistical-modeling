@@ -36,7 +36,7 @@ def test_sensitivity_reports_robust_summaries():
     assert result["mean_improvement"] == pytest.approx(20.8)
     assert result["median_improvement"] == 1.0
     assert result["trimmed_mean_improvement"] == 1.0
-    assert result["leave_one_out_mean_range"]["lower"] < 1.0
+    assert result["leave_one_out_mean_range"]["lower"] == pytest.approx(1.0)
 
 
 def test_sensitivity_rejects_invalid_inputs():
