@@ -27,3 +27,28 @@ See `projects/solarscope/README.md` for methodology, commands, assumptions and l
 Synthetic or example datasets are not evidence of real-world predictive performance. Model metrics must be regenerated on the documented dataset and temporal split before drawing conclusions. This repository does not claim a production model.
 
 **Author:** Teresa Nascimento · Statistics · Python · R · Machine Learning
+
+
+## Real ANEEL snapshot profiling
+
+The module `projects/solarscope/src/empirical_profile.py` profiles the latest
+reference-month snapshot from the normalized public ANEEL MMGD dataset. It
+produces state and municipality summaries, installed-capacity distributions,
+HHI concentration measures, and a report carrying the source retrieval
+manifest and SHA-256 fingerprint.
+
+Run it with:
+
+```bash
+python -m projects.solarscope.src.empirical_profile \
+  --input caminho/para/gd_projects.csv \
+  --source-manifest caminho/para/manifest.json
+```
+
+Cross-sectional statistics use only the latest snapshot to avoid double
+counting projects across historical snapshots. The reference month is the
+snapshot month, not the original connection date. The configured 12-month
+forecast target, 24-month initial training window and 3-month test window
+require at least 39 distinct monthly snapshots. Until that history exists,
+the workflow reports descriptive results and explicitly skips predictive
+backtesting rather than manufacturing a time series.
