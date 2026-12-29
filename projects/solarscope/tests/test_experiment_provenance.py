@@ -40,7 +40,8 @@ def test_manifest_round_trip_preserves_contract_and_fingerprint(tmp_path):
     destination = tmp_path / "artifacts" / "benchmark.json"
     assert write_benchmark_record(record, destination) == destination
     assert read_benchmark_record(destination) == record
-    assert json.loads(destination.read_text(encoding="utf-8"))["dataset"]["fingerprint"] == fingerprint_file(dataset)
+    saved = json.loads(destination.read_text(encoding="utf-8"))
+    assert saved["dataset"]["fingerprint"] == fingerprint_file(dataset)
 
 
 def test_manifest_rejects_invalid_metrics_before_writing(tmp_path):
