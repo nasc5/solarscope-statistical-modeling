@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import pandas as pd
+
+REQUIRED = {
+    "project_id", "reference_month", "municipality", "state", "capacity_kw"
+}
+MIN_MONTHS_FOR_BACKTEST = 39  # 24 train + 12-month target + 3 test months
+
+
+def _concentration(values: pd.Series) -> tuple[float, float]:
+    positive = values[values > 0].astype(float)
+    if positive.empty:
+        return 0.0, 0.0
+    shares = positive / positive.sum()
+    hhi = float((shares**2).sum())
+    n = len(shares)
+    normalized = 1.0 if n == 1 else float((hhi - 1 / n) / (1 - 1 / n))
+    return hhi, max(0.0, min(1.0, normalized))
+
+
+def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
+    missing = REQUIRED - set(frame.columns)
+    if missing:
+        raise ValueError(f"Missing required columns: {sorted(missing)}")
+
+    data = frame.copy()
+    input_rows = len(data)
+    data["reference_month"] = (
+        pd.to_datetime(data["reference_month"], errors="coerce")
+        .dt.to_period("M")
+        .dt.to_timestamp()
+    )
+    data["capacity_kw"] = pd.to_numeric(data["capacity_kw"], errors="coerce")
+    for column in ("project_id", "municipality", "state"):
+        data[column] = data[column].astype("string").str.strip()
+
+    invalid_rows = int(
+        data[["reference_month", "capacity_kw", "project_id", "municipality", "state"]]
+        .isna()
+        .any(axis=1)
+        .sum()
+    )
+    data = data.dropna(
+        subset=["reference_month", "capacity_kw", "project_id", "municipality", "state"]
+    )
+    data = data[data["capacity_kw"] >= 0]
+    duplicate_rows = int(
+        data.duplicated(["project_id", "reference_month"]).sum()
+    )
+    data = data.drop_duplicates(
+        ["project_id", "reference_month"], keep="last"
+    ).reset_index(drop=True)
+    if data.empty:
+        raise ValueError("No valid observations remain after data-quality checks.")
+
+    municipality = (
+        data.groupby(["state", "municipality"], as_index=False)
+        .agg(
+            projects=("project_id", "nunique"),
+            capacity_kw=("capacity_kw", "sum"),
+        )
+        .sort_values("capacity_kw", ascending=False)
+        .reset_index(drop=True)
+    )
+    state = (
+        data.groupby("state", as_index=False)
+        .agg(
+            projects=("project_id", "nunique"),
+            municipalities=("municipality", "nunique"),
+            capacity_kw=("capacity_kw", "sum"),
+        )
+        .sort_values("capacity_kw", ascending=False)
+        .reset_index(drop=True)
+    )
+
+    total_capacity = float(data["capacity_kw"].sum())
+    state_hhi, state_hhi_normalized = _concentration(state["capacity_kw"])
+    municipality_hhi, municipality_hhi_normalized = _concentration(
+        municipality["capacity_kw"]
+    )
+    months = sorted(data["reference_month"].dt.strftime("%Y-%m").unique().tolist())
+    eligible = len(months) >= MIN_MONTHS_FOR_BACKTEST
+
+    report = {
+        "dataset": "ANEEL MMGD - real public observations",
+        "input_rows": int(input_rows),
+        "valid_rows": int(len(data)),
+        "invalid_rows_removed": invalid_rows,
+        "duplicate_project_month_rows_removed": duplicate_rows,
+        "unique_projects": int(data["project_id"].nunique()),
+        "unique_states": int(data["state"].nunique()),
+        "unique_municipalities": int(municipality.shape[0]),
+        "reference_months": months,
+        "n_reference_months": int(len(months)),
+        "capacity_kw": {
+            "total": total_capacity,
+            "mean_per_project": float(data.groupby("project_id")["capacity_kw"].sum().mean()),
+            "median_per_record": float(data["capacity_kw"].median()),
+            "p25_per_record": float(data["capacity_kw"].quantile(0.25)),
+            "p75_per_record": float(data["capacity_kw"].quantile(0.75)),
+            "maximum_per_record": float(data["capacity_kw"].max()),
+        },
+        "concentration": {
+            "state_hhi": state_hhi,
+            "state_hhi_normalized": state_hhi_normalized,
+            "municipality_hhi": municipality_hhi,
+            "municipality_hhi_normalized": municipality_hhi_normalized,
+        },
+        "temporal_backtest": {
+            "eligible": eligible,
+            "months_available": int(len(months)),
+            "minimum_months_required": MIN_MONTHS_FOR_BACKTEST,
+            "status": "eligible" if eligible else "insufficient_historical_snapshots",
+            "reason": (
+                "At least 39 distinct monthly snapshots are required for the "
+                "configured 24-month initial training window, 12-month target "
+                "and 3-month test window."
+                if not eligible
+                else "The minimum chronological history requirement is met; "
+                "run the expanding-window backtest and inspect its fold diagnostics."
+            ),
+        },
+        "interpretation_limits": [
+            "AnmPeriodoReferencia is the dataset reference/snapshot month, not the original connection date.",
+            "Cross-sectional concentration measures are descriptive and do not establish causality.",
+            "Temporal forecasting must not be evaluated until sufficient distinct monthly snapshots exist.",
+        ],
+    }
+    return report, state, municipality
+
+
+def run(input_path: str | Path, output_dir: str | Path) -> dict:
+    frame = pd.read_csv(input_path)
+    report, state, municipality = build_profile(frame)
+    output = Path(output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "real_data_profile.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    state.to_csv(output / "real_data_state_summary.csv", index=False)
+    municipality.to_csv(output / "real_data_municipality_summary.csv", index=False)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Profile real ANEEL MMGD data.")
+    parser.add_argument("--input", required=True)
+    parser.add_argument("--output-dir", default="projects/solarscope/artifacts")
+    args = parser.parse_args()
+    run(args.input, args.output_dir)
