@@ -5,7 +5,7 @@ import hashlib
 import json
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +43,7 @@ def build_benchmark_record(
     created_at: str | None = None,
 ) -> dict[str, Any]:
     """Build and validate a portable record using the repository's v1.0 contract."""
-    timestamp = created_at or datetime.now(timezone.utc).isoformat()
+    timestamp = created_at or datetime.now(UTC).isoformat()
     record = {
         "schema_version": "1.0",
         "project": project,
