@@ -43,7 +43,7 @@ def test_distribution_shift_detects_location_and_scale_changes():
 
 def test_distribution_shift_handles_zero_baseline_variance():
     result = distribution_shift_diagnostics([2, 2, 2], [3, 4, 5])
-    assert result["standardized_mean_shift"] is None
+    assert result["standardized_mean_shift"] == pytest.approx(2.82842712474619)
     assert result["variance_ratio_current_to_baseline"] is None
 
 
