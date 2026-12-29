@@ -1,6 +1,9 @@
 from __future__ import annotations
+
 import math
+
 from scipy.stats import norm
+
 
 def compare_conversion_rates(control_success:int, control_total:int, treatment_success:int, treatment_total:int)->dict:
     if min(control_success,control_total,treatment_success,treatment_total)<0 or control_total==0 or treatment_total==0:

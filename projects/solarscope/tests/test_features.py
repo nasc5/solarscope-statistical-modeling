@@ -1,5 +1,8 @@
 import pandas as pd
-from projects.solarscope.src.features import build_monthly_panel,make_supervised
+
+from projects.solarscope.src.features import build_monthly_panel, make_supervised
+
+
 def test_panel_and_supervised_no_current_month_leakage():
     months=pd.date_range('2020-01-01',periods=36,freq='MS').strftime('%Y-%m')
     rows=[]

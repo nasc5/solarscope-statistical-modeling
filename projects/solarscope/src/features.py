@@ -1,5 +1,7 @@
 from __future__ import annotations
+
 import pandas as pd
+
 
 def build_monthly_panel(df:pd.DataFrame)->pd.DataFrame:
     required={'reference_month','municipality','state','capacity_kw','project_id'}

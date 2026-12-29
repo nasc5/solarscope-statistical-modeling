@@ -1,0 +1,7 @@
+services:
+  solarscope:
+    build: .
+    volumes:
+      - ./data:/app/data:ro
+      - ./artifacts:/app/projects/solarscope/artifacts
+    command: ["--input", "/app/data/gd_projects.csv"]

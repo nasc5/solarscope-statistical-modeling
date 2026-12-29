@@ -1,6 +1,9 @@
 import pytest
+
 from projects.solarscope.src.experiments import compare_conversion_rates
 from projects.solarscope.src.monitoring import population_stability_index
+
+
 def test_ab_test_reports_effect_and_pvalue():
     result=compare_conversion_rates(100,1000,130,1000)
     assert result['absolute_lift']>0 and 0<=result['p_value_two_sided']<=1
