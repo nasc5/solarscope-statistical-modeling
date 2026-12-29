@@ -180,7 +180,7 @@ def run(
         report["temporal_backtest"] = temporal_eligibility(history["reference_month"])
         report["history_archive"] = {
             "path": str(history_input),
-            "municipality_month_rows": int(len(history)),
+            "municipality_month_rows": len(history),
             "distinct_reference_months": report["temporal_backtest"]["months_available"],
         }
     output = Path(output_dir)
