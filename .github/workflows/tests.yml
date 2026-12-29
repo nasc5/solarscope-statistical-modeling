@@ -12,3 +12,10 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: pytest -q
+
+  container-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image without publishing
+        run: docker build --tag portfolio-ci:${GITHUB_SHA} .
