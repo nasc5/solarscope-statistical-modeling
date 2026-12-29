@@ -89,14 +89,14 @@ def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame
     report = {
         "dataset": "ANEEL MMGD - real public observations",
         "input_rows": int(input_rows),
-        "valid_rows": int(len(data)),
+        "valid_rows": len(data),
         "invalid_rows_removed": invalid_rows,
         "duplicate_project_month_rows_removed": duplicate_rows,
         "unique_projects": int(data["project_id"].nunique()),
         "unique_states": int(data["state"].nunique()),
         "unique_municipalities": int(municipality.shape[0]),
         "reference_months": months,
-        "n_reference_months": int(len(months)),
+        "n_reference_months": len(months),
         "capacity_kw": {
             "total": total_capacity,
             "mean_per_project": float(data.groupby("project_id")["capacity_kw"].sum().mean()),
@@ -113,7 +113,7 @@ def build_profile(frame: pd.DataFrame) -> tuple[dict, pd.DataFrame, pd.DataFrame
         },
         "temporal_backtest": {
             "eligible": eligible,
-            "months_available": int(len(months)),
+            "months_available": len(months),
             "minimum_months_required": MIN_MONTHS_FOR_BACKTEST,
             "status": "eligible" if eligible else "insufficient_historical_snapshots",
             "reason": (
