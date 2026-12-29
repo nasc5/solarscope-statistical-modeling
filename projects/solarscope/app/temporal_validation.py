@@ -17,6 +17,8 @@ def _finite(values: Sequence[float], name: str) -> list[float]:
         if not math.isfinite(number):
             raise ValueError(f"{name}[{index}] must be finite")
         result.append(number)
+    if not result:
+        raise ValueError(f"{name} must contain at least one observation")
     return result
 
 
@@ -174,7 +176,7 @@ def degradation_monitor(
     ) / (len(baseline) + len(recent) - 2)
     pooled_sd = math.sqrt(pooled_variance)
     raw_change = recent_mean - baseline_mean
-    oriented_change = raw_change if direction == "higher" else -raw_change
+    oriented_change = -raw_change if direction == "higher" else raw_change
     standardized = (
         oriented_change / pooled_sd if pooled_sd > 0
         else (math.inf if oriented_change > 0 else
