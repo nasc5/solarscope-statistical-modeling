@@ -1,5 +1,8 @@
 # SolarScope — Statistical Modeling & Validation
 
+[**Open the live interactive demo**](https://nasc5.github.io/solarscope-statistical-modeling/) · Free GitHub Pages static demonstration.
+
+
 [![Tests](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/tests.yml) [![Quality and security](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/quality.yml) [![CodeQL](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nasc5/solarscope-statistical-modeling/actions/workflows/codeql.yml)
 
 An applied statistical-learning project for exploring, training and validating models on energy-related panel data. It emphasizes reproducibility, temporal validation, transparent baselines and monitoring rather than optimizing a metric without context.
